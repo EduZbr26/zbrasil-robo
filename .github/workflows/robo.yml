@@ -1,14 +1,21 @@
 name: Robô ZBrasil Pro
 on:
   schedule:
-    - cron: "0 */6 * * *"   # a cada 6 h; cada rodada fica ~5h50 com o app aberto
+    # 5 rodadas por dia (horário de Brasília = UTC-3), nos horários da entrada automática (0h, 7h, 12h, 18h) e uma à tarde.
+    # Cada rodada deixa o app aberto ~40 min: dá tempo de vendas, vigia, status, piloto e entrada rodarem.
+    # O GitHub costuma atrasar alguns minutos o início; a janela de cada horário da entrada é de 3 h.
+    - cron: "10 3 * * *"    # 00:10
+    - cron: "10 10 * * *"   # 07:10
+    - cron: "10 15 * * *"   # 12:10
+    - cron: "10 18 * * *"   # 15:10
+    - cron: "10 21 * * *"   # 18:10
   workflow_dispatch: {}
 concurrency: { group: robo, cancel-in-progress: false }
 permissions: { contents: write }
 jobs:
   robo:
     runs-on: ubuntu-latest
-    timeout-minutes: 358
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -19,10 +26,11 @@ jobs:
         env:
           ROBO_CHAVE: ${{ secrets.ROBO_CHAVE }}
           ROBO_URL: ${{ vars.ROBO_URL }}
+          ROBO_MINUTOS: "40"
       # O GitHub desliga agendamentos de repositório sem atividade por 60 dias: um registro por mês evita isso.
       - if: always()
         run: |
-          if [ "$(date +%d)" = "01" ] && [ "$(date +%H)" -lt 6 ]; then
+          if [ "$(date +%d)" = "01" ] && [ "$(date +%H)" = "03" ]; then
             git config user.name robo; git config user.email robo@users.noreply.github.com
             date -u > ultima-rodada.txt; git add ultima-rodada.txt; git commit -m "robô: registro mensal" && git push
           fi

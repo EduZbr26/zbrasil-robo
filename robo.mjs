@@ -1,5 +1,5 @@
 // Robô do ZBrasil Pro: abre o site num navegador sem tela e deixa as rotinas automáticas do app rodarem.
-// Cada execução dura ~5h50; o agendamento começa outra a cada 6 h.
+// Cada execução dura ~40 min (ROBO_MINUTOS); o agendamento roda 5 vezes por dia.
 import { chromium } from "playwright";
 
 const SITE = process.env.ROBO_URL || "https://zbrasilpro.vercel.app";
