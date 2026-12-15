@@ -22,11 +22,18 @@ jobs:
         with: { node-version: 20 }
       - run: npm install --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
+      # cópia criptografada dos dados da rodada anterior (ver robo.mjs): evita baixar tudo do banco a cada rodada
+      - uses: actions/cache/restore@v4
+        with: { path: copia.enc, key: "robo-copia-${{ github.run_id }}", restore-keys: "robo-copia-" }
       - run: node robo.mjs
         env:
           ROBO_CHAVE: ${{ secrets.ROBO_CHAVE }}
           ROBO_URL: ${{ vars.ROBO_URL }}
           ROBO_MINUTOS: "40"
+      - if: always()
+        uses: actions/cache/save@v4
+        with: { path: copia.enc, key: "robo-copia-${{ github.run_id }}" }
+        continue-on-error: true
       # O GitHub desliga agendamentos de repositório sem atividade por 60 dias: um registro por mês evita isso.
       - if: always()
         run: |
