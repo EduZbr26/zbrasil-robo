@@ -1,21 +1,18 @@
 name: Robô ZBrasil Pro
 on:
   schedule:
-    # 5 rodadas por dia (horário de Brasília = UTC-3), nos horários da entrada automática (0h, 7h, 12h, 18h) e uma à tarde.
-    # Cada rodada deixa o app aberto ~40 min: dá tempo de vendas, vigia, status, piloto e entrada rodarem.
-    # O GitHub costuma atrasar alguns minutos o início; a janela de cada horário da entrada é de 3 h.
-    - cron: "10 3 * * *"    # 00:10
-    - cron: "10 10 * * *"   # 07:10
-    - cron: "10 15 * * *"   # 12:10
-    - cron: "10 18 * * *"   # 15:10
-    - cron: "10 21 * * *"   # 18:10
+    # Ligado das 7h à meia-noite (Brasília = UTC-3) em 3 turnos de ~5h50, o máximo que o GitHub permite por rodada.
+    # Assim ele lê as vendas a cada 3 min o dia todo e as rotinas automáticas (vigia, entrada, piloto, status) seguem rodando.
+    - cron: "0 10 * * *"    # 07:00
+    - cron: "50 15 * * *"   # 12:50
+    - cron: "40 21 * * *"   # 18:40 (vai até ~00:30, cobre a entrada da meia-noite)
   workflow_dispatch: {}
 concurrency: { group: robo, cancel-in-progress: false }
 permissions: { contents: write }
 jobs:
   robo:
     runs-on: ubuntu-latest
-    timeout-minutes: 55
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -29,7 +26,7 @@ jobs:
         env:
           ROBO_CHAVE: ${{ secrets.ROBO_CHAVE }}
           ROBO_URL: ${{ vars.ROBO_URL }}
-          ROBO_MINUTOS: "40"
+          ROBO_MINUTOS: "345"
       - if: always()
         uses: actions/cache/save@v4
         with: { path: copia.enc, key: "robo-copia-${{ github.run_id }}" }
@@ -37,7 +34,7 @@ jobs:
       # O GitHub desliga agendamentos de repositório sem atividade por 60 dias: um registro por mês evita isso.
       - if: always()
         run: |
-          if [ "$(date +%d)" = "01" ] && [ "$(date +%H)" = "03" ]; then
+          if [ "$(date +%d)" = "01" ] && [ "$(date +%H)" = "10" ]; then
             git config user.name robo; git config user.email robo@users.noreply.github.com
             date -u > ultima-rodada.txt; git add ultima-rodada.txt; git commit -m "robô: registro mensal" && git push
           fi
